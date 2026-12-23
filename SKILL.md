@@ -1,149 +1,159 @@
 ---
 name: pcb-skills
 description: >-
-  原理图绘制、PCB 布局、电源/铺铜/分地回流、常规走线与高速差分/等长全套铁律及审查指南。涵盖禁止擅自更改默认规则红线、
-  原理图绘制六大铁律（以核心芯片为中心、按功能分组、按信号流向、依连接关系摆放、优先导线直连、尽量减少网络标签）、
-  PCB 布局黄金七原则、电感下方禁铺铜片、电源地/数字地/信号地独立网络分开并通过 0Ω 电阻单点回流总电源地、2/4 层铺铜策略（清理死铜与细长铜半岛、天线/晶振/电感禁铺区）、
-  画 PCB 走线十大铁律（含防连锡：IC 相邻同网引脚引出再连、过孔远离焊盘及元器件前后走线宽度均衡防立碑）、VBUS/VBAT 等电源线宽与过孔载流基准、空间充足时元器件优先选用 0805 及以上封装并尽量统一封装尺寸、高速差分对交叉处理（同层绕行优先、严禁单端打孔、双端对称换层加地回流过孔）与蛇形等长判据。
-  当用户提到画原理图、原理图规范/审查、画 PCB、PCB 布局/走线规范、PCB 铁律、铺铜/死铜、VBUS/VBAT 电源线宽、分地/单点接地、电感铺铜、封装选型（0805 等）、差分对交叉、蛇形等长、
-  检查/审查原理图或 PCB 截图/工程（KiCad、立创EDA、Altium Designer）、或配置 PCB DRC 规则时使用。
+  Comprehensive rules and review guide covering schematic design, PCB placement,
+  power/copper-pour/ground-return design, general routing, and high-speed differential
+  and length-matching practices. Includes the mandatory redline against arbitrarily
+  changing default rules, 6 schematic rules (IC-centric, functional grouping, signal-flow,
+  connectivity-driven, direct wires, minimal net labels), 8 placement & package rules
+  (including 0805 or larger uniform package sizing), 4 power/pour/grounding rules
+  (no copper under inductors, separated PGND/DGND/AGND star return via 0-ohm resistor,
+  2/4-layer copper pour and dead-copper/peninsula removal), 10 general routing rules
+  (including solder-bridging prevention for adjacent IC pins and via-to-pad clearance,
+  plus component thermal/width balance and VBUS/VBAT trace-width/via ampacity baselines),
+  and 2 high-speed rules (diff-pair crossover priority and serpentine length matching).
+  Use when designing schematics or PCBs, reviewing schematic/PCB screenshots or project
+  files (KiCad, EasyEDA/JLCEDA, Altium Designer), or configuring PCB DRC rules.
 ---
 
-# PCB skills（原理图、布局、接地、走线与高速设计全套铁律）
+# PCB skills (Schematic, Placement, Grounding, Routing & High-Speed Rules)
 
-本 Skill 用于在原理图绘制、PCB 布局规划、电源/接地设计、常规与高速走线审查（KiCad、立创EDA、Altium Designer 或截图审图）及 DRC 规则制定中，统一核查并落实核心设计铁律与工程边界。
-
----
-
-## 零、强制原则：禁止随意更改默认规则
-
-- **不得擅自修改默认规则**：AI 严禁在未经授权的情况下改动本 Skill 中的默认铁律/基准参数，或随意修改用户 EDA 工程既有的默认原理图绘制规范、布线规则与 DRC 约束（包括线宽、线距、板边距、过孔规格、盘中孔策略、封装选型规范、分地策略、电感禁铜规则及高速等长约束等）。
-- **确需调整必须先确认**：如因大电流载流、高速阻抗匹配、细间距高密扇出、特定芯片 Datasheet 强制要求或板厂工艺限制，确实需要突破或调整默认规则，AI 必须先向用户明确说明**拟变更的规则项、修改前后对比、变更原因及潜在影响**，在获得用户明确确认后方可修改或应用新规则。
+This skill enforces core engineering rules and practical boundaries across schematic capture, PCB placement, power and ground design, general/high-speed routing reviews (KiCad, EasyEDA/JLCEDA, Altium Designer, or layout screenshots), and DRC rule generation.
 
 ---
 
-## 一、原理图绘制六大铁律（Schematic Design）
+## 0. Mandatory Redline: Never Alter Default Rules Arbitrarily
 
-| # | 铁律 | 核心要求与实操做法 | 目的与禁忌 |
+- **Do Not Modify Default Rules Without Authorization**: The AI must never alter the default iron rules or baseline parameters in this skill, nor arbitrarily change existing default schematic conventions, routing rules, or DRC constraints in a user's EDA project (including trace widths, clearances, board-edge margins, via specs, via-in-pad policies, package sizing rules, ground separation strategies, inductor keepouts, or high-speed length-matching constraints).
+- **Confirm Before Making Necessary Adjustments**: If high-current ampacity, high-speed impedance matching, fine-pitch dense fanout, explicit IC datasheet requirements, or fab-house process limits genuinely require deviating from default rules, the AI must first explain the **specific rule(s) affected, before-and-after values, engineering rationale, and potential risks**, and obtain explicit user confirmation before applying any changes.
+
+---
+
+## 1. Schematic Design Rules (S1-S6)
+
+| # | Rule | Core Requirement & Practice | Purpose & Anti-Pattern |
 |---|---|---|---|
-| S1 | **以核心芯片为中心布局**<br>*(IC-centric schematic layout)* | 以主控 MCU / SoC / 核心电源 IC 为画布中心，外围电路围绕对应引脚区自然展开 | 避免把核心器件挤在角落导致满图交叉飞线，确立清晰的视觉主轴 |
-| S2 | **按功能分组**<br>*(Functional grouping)* | 按电源、时钟/复位、接口保护、模拟/传感、驱动/功放等职责分区排布，同模块紧凑摆放并加虚线框与模块标题 | 降低阅读、协同审图与调试定位成本，避免各模块器件混杂散落 |
-| S3 | **按信号流向布局**<br>*(Signal-flow-oriented layout)* | 遵循「**从左到右**（输入 → 处理 → 输出）」和「**电源从上到下**（高电位电源符朝上、GND 接地符朝下）」的阅读流向 | 保持电路逻辑一目了然，严禁信号逆向折返或电源/地符号上下倒置 |
-| S4 | **根据连接关系摆放元器件**<br>*(Connectivity-driven placement)* | 严格按电气连接邻近度就近摆放外围元件（如去耦电容紧贴 IC 电源脚、晶振与匹配电容紧贴时钟脚、上拉/限流电阻紧挨对应引脚） | 缩短连线路径、显著减少导线交叉，从原理图源头体现真实物理回流意图 |
-| S5 | **优先直接导线连接**<br>*(Direct wire connections)* | 同模块或邻近引脚之间优先用物理导线直接相连，保持完整连通拓扑 | 一眼看清完整电路回路；严禁把紧邻器件拆成满屏孤立的“元件碎片” |
-| S6 | **尽量减少网络标签**<br>*(Minimal use of net labels)* | **仅在跨页连接、总线/长距离跨区连接、全局电源/地（`VCC`/`GND`/`AGND`）或关键测试点命名时**使用网络标签（Net Label） | **严禁滥用网络标签替代就近导线直连**，避免因标签拼写错误（Net Typo）、悬空漏连或“满屏找名字”导致隐蔽 Bug 与可读性崩坏 |
+| S1 | **IC-centric schematic layout** | Place the main MCU / SoC / core power IC at the center of the sheet and expand peripheral circuits naturally around its corresponding pin banks. | Avoid pushing core ICs into corners where wires tangle across the whole page; establish a clear visual anchor. |
+| S2 | **Functional grouping** | Group circuitry cleanly by function (power, clock/reset, interface protection, analog/sensors, drivers/amplifiers), placing components compactly inside dashed boundary boxes with clear section titles. | Lower review, debugging, and maintenance effort; prevent unrelated modules from scattering together. |
+| S3 | **Signal-flow-oriented layout** | Follow a **left-to-right** signal flow (Input -> Processing -> Output) and **top-to-bottom** power flow (higher-potential power rails pointing up, GND symbols pointing down). | Keep circuit intent immediately readable; forbid backward signal zigzags or inverted power/ground symbols. |
+| S4 | **Connectivity-driven placement** | Position peripheral components strictly by electrical proximity to their connected pins (decoupling caps right next to IC power pins, crystals and load caps next to clock pins, pull-up/series resistors adjacent to their pins). | Shorten wire runs, minimize crossovers, and express intended physical return paths right at the schematic level. |
+| S5 | **Direct wire connections** | Connect components within the same module or on adjacent pins directly with physical wires wherever practical to keep full circuit topology visible. | Make current loops and signal paths obvious at a glance; avoid shattering tight circuits into isolated component islands. |
+| S6 | **Minimal use of net labels** | Restrict Net Labels strictly to **cross-sheet links, buses/long-distance cross-zone jumps, global power/ground nets (`VCC`/`GND`/`AGND`), or key test-point naming**. | **Never abuse net labels to replace nearby direct wires**; prevents hidden typos (Net Typos), accidental opens, and unreadable "hunt-the-label" sheets. |
 
 ---
 
-## 二、PCB 布局与封装选型铁律（Placement & DFM）
+## 2. PCB Placement & Package Selection Rules (L1-L8)
 
-| # | 原则 | 核心要求与关键操作 | 工程目的与边界 |
+| # | Rule | Core Requirement & Practice | Engineering Purpose & Boundary |
 |---|---|---|---|
-| L1 | **按信号流向布局，走线“少绕路”** | 按原理框图「输入 → 处理 → 输出」主信号流向排布核心器件，避免交叉绕远；时钟/高速差分线尽量最短；**去耦电容紧贴 IC 电源引脚**（小容值更近），使电源-电容-地回路最小 | 布局第一性原理，降低传输延迟、衰减与干扰 |
-| L2 | **功能优先，兼顾调试与维修** | 先满足电气功能再兼顾可维护性；小元件周围不放高大器件遮挡；电位器、可调电阻、测试点等调试器件周围预留操作空间（**建议 ≥ 5 mm**） | 方便烙铁焊接返修与表笔测量 |
-| L3 | **对称布局，模块化设计** | 相同结构电路（差分放大、对称电源、多通道 ADC）对称布局；按功能划分模块（数字/模拟/电源区）集中摆放，模块间预留间距（**建议 ≥ 20 mil**） | 便于分区、屏蔽与复用；**注：电气性能与阻抗优先于纯视觉对称** |
-| L4 | **同类型元件“同向对齐”（DFM）** | 阻容等同类元件在 X/Y 方向横平竖直、朝向一致；二极管、电解电容等有极性器件及 IC 尽量统一朝向与 Pin 1 方向 | 减少 SMT 贴片吸嘴旋转与换料，提升贴装与 AOI 视觉检出效率、降低反贴风险 |
-| L5 | **隔离、隔离、再隔离！（EMI / 热 / 安规）** | ① **模/数、高/低频分区隔离**（接地铜皮或隔离带分隔，高频路径短直）；② **热隔离**（电源芯片/功率电阻等热源均匀分布，温敏器件如晶振/传感器/三极管距热源 **≥ 5 mm**）；③ **强弱电/高低压彻底分离**（**压差 ≥ 10V 时建议间距 ≥ 20 mil**，不共用走线通道；高压/市电按安规爬电距离加严） | 同步抑制电磁干扰、热漂移与高压击穿风险 |
-| L6 | **减少信号回流干扰，避免跨分割** | 关键信号（高速、时钟）路径正下方的参考平面（地/电源平面）必须连续完整，布局阶段即规划平面分割方案 | 防止回流路径被迫绕行引发强 EMI 与阻抗突变；详见“分地与跨分割协同” |
-| L7 | **布局均衡，版面美观** | 整板疏密有度、重心平衡；连接器/变压器等大器件靠近板边或重心位，小器件均匀分布于周边 | 避免“头重脚轻”引发回流焊翘曲、热应力不均或装配不稳 |
-| L8 | **封装优先 0805 及以上，尽量统一同一尺寸（DFM）** | 在板面空间充足的情况下，贴片阻容等通用元器件**默认优先选用 `0805` 及以上封装**（如 `0805`、`1206` 等），且整板**尽量统一使用同一封装尺寸**，避免多种尺寸（如 `0402`/`0603`/`0805`）无必要混用 | 大幅降低手工焊接/调试返修难度、提升功率与耐压余量、减少 SMT 贴片料盘（Feeder）切换与 BOM 物料种类；仅在空间受限（如高密 BGA 旁去耦）时才考虑缩小封装（改用小于 `0805` 或调整默认封装规范须先向用户确认） |
+| L1 | **Follow signal flow & minimize detours** | Arrange core components along the block-diagram "Input -> Processing -> Output" path; keep clocks/high-speed pairs short; **place decoupling caps tightly against IC power pins** (smallest capacitance closest) for minimal power-cap-ground loop area. | First principle of placement; minimizes propagation delay, attenuation, and noise pickup. |
+| L2 | **Function first, serviceability & debug second** | Satisfy electrical performance first, then ensure rework/probing access; avoid blocking small passives with tall components; reserve **`>= 5 mm`** clearance around potentiometers, trimmers, and test points. | Enables soldering iron rework and multimeter/oscilloscope probing. |
+| L3 | **Symmetrical & modular placement** | Lay out identical sub-circuits (differential amps, dual rails, multi-channel ADCs) symmetrically; cluster components by module (digital, analog, power) with **`>= 20 mil`** inter-module spacing. | Simplifies partitioning, shielding, and reuse. **Note: electrical performance and impedance always take priority over purely visual symmetry.** |
+| L4 | **Align same-type components uniformly (DFM)** | Keep passives (resistors/caps) aligned orthogonally along X/Y axes; keep polarized parts (diodes, electrolytics) and IC Pin-1 orientations consistent wherever possible. | Cuts SMT nozzle rotation and feeder swaps; boosts pick-and-place speed, AOI accuracy, and polarity error detection. |
+| L5 | **Isolate, isolate, isolate! (EMI / Thermal / Safety)** | 1) **Analog/Digital & HF/LF zoning**: separate via ground copper/isolation bands and keep HF paths short and straight. 2) **Thermal isolation**: spread heat sources (power ICs, power resistors) evenly and keep temp-sensitive parts (crystals, sensors, transistors) **`>= 5 mm`** away. 3) **HV/LV separation**: keep high-voltage/power and low-voltage/signal traces separated (**`>= 20 mil` recommended when voltage difference `>= 10 V`**; stricter creepage for mains/HV) without sharing routing channels. | Suppresses EMI crosstalk, thermal drift, and dielectric breakdown simultaneously. |
+| L6 | **Minimize return-path interference (no plane splits)** | Ensure continuous, unbroken reference planes (GND/power) directly beneath critical clocks and high-speed traces; plan plane splits up front during placement. | Prevents return currents from detouring around slots, avoiding severe EMI and impedance spikes (see P2-P3). |
+| L7 | **Balanced board density & visual order** | Distribute component density and mass evenly; place bulky parts (connectors, transformers) near board edges or center of mass, with smaller parts distributed evenly around them. | Prevents uneven thermal stress, solder warpage, and mechanical mounting instability. |
+| L8 | **Prefer 0805 or larger packages & uniform sizing (DFM)** | When board space permits, **default to `0805` or larger packages** (e.g., `0805`, `1206`) for general passives, and **unify on a single package size** across the board instead of mixing `0402`/`0603`/`0805` unnecessarily. | Greatly eases hand soldering/rework, increases power/voltage margin, and cuts SMT feeder swaps and BOM line items. Only downsize below `0805` in space-constrained zones (e.g., dense BGA decoupling) after user confirmation. |
 
 ---
 
-## 三、电源、铺铜、磁屏蔽与分地回流铁律（Power, Pour & Grounding）
+## 3. Power, Copper Pour, Magnetic Shielding & Ground Return Rules (P1-P4)
 
-1. **P1｜电感下方严禁铺铜片（底部挖空禁铜）**
-   - **默认铁律**：功率电感及开关电源电感正下方禁止铺铜和走敏感信号线，必须设置铜皮挖空区（Keepout / Cutout，至少覆盖表层及电感下方近邻区域；非屏蔽/半屏蔽电感需更严格避让）。
-   - **核心原因**：交变磁场会在下方铜片中感应涡流（Eddy Current），导致感值下降、损耗与温升加剧、电源效率降低，并将开关噪声耦合至下方信号或地平面。
-   - **例外边界**：仅当芯片官方 Datasheet 明确要求全屏蔽电感下方保留内层完整参考地时，方可提出调整建议，且**必须先向用户确认**后再改动默认禁铜规则。
-2. **P2｜电源地、数字地、信号地独立分开，最终经单点（如 `0Ω` 电阻）回流至总电源地**
-   - **默认铁律**：**电源地（PGND）**、**数字地（DGND）**、**信号/模拟地（AGND / SGND）**严禁使用同一网络名整板直接铺铜短接（尤其是蓝牙/音频功放、麦克风前端、精密传感器等敏感模拟电路），否则易引发底噪杂音与 EMC 不过。
-   - **EDA 落地实操**：
-     - 在原理图与 PCB 中为 `AGND` 等信号地分配**独立网络名**（防止正反面铺铜时被主地自动覆盖连通），采用专用信号地走线（如音频参考 `0.3 mm` 线宽）串联本区模拟芯片（如主控与功放信号地）；
-     - 在**总电源供电入口的电源地处**（主滤波电容负端）通过 **`0Ω` 电阻（或磁珠/净地桥）**汇接，实现纯度最高的**一点接地（星型单点回流）**，同时避免 EDA 软件将两个不同网络直连触发 DRC 报错。
-   - **与“避免跨分割”的协同**：各模块走线严格留在所属地平面投影区内，**跨区通信线必须从单点汇接桥正上方通过**；若高速多层场景确需评估统一完整地平面方案，须先向用户说明并征得确认。
-3. **P3｜禁止关键信号跨参考平面分割**
-   - 时钟、高速总线、差分对等关键信号严禁跨越地平面或电源平面的分割缝隙；若结构所限实在无法避免，必须在跨分割处就近放置**缝补电容（Stitching Capacitor）**提供高频回流通道。
-4. **P4｜科学铺铜铁律（2/4 层分策、四大禁铺区与清死铜）**
-   - **芯片周围空余区（按板层分策）**：
-     - **4 层及以上板**：第 2 层已有完整 GND 参考平面，**通常无需在顶/底层芯片引脚与走线缝隙强行塞碎铜**（避免增加寄生电容、扰动阻抗或引发连锡）；仅在芯片底部 **EPAD 散热区**、局部 RF 屏蔽包地、或大片空区**平衡正反残铜率防翘曲**时铺铜并打缝合地孔。
-     - **2 层板**：无内层参考地，建议顶/底层大面积铺 GND 铜补强回流与散热，但须**避开细间距 IC（QFN/LQFP/Type-C）引脚缝隙防碎铜连锡**，并打密集**缝合地过孔（Stitching Vias）**连通两层地。
-   - **严禁保留两种“坏铜”**：必须勾选**移除死铜（Remove Dead Copper）**消除悬空孤岛；同时清理一端接地、末端悬空伸向芯片/信号线的**细长“铜半岛”**（要么末端补打地过孔，要么划禁铺区删除）；铺铜外轮廓避免 `< 90°` 锐角。
-   - **四大必挖空禁铺区**：① **无线天线净空区（Wi-Fi/蓝牙/NFC/4G）所有层全清空**；② **功率/开关电感下方挖空（见 P1）**；③ **晶振及匹配电容表层下方避让或独立包地多点打地孔**（防分布电容致频偏不起振，禁穿其他信号）；④ **高压隔离带与细密引脚缝隙**。
-   - **连接方式与分地配合**：普通贴片/插件地焊盘采用**十字花热焊盘**防冷焊/立碑（呼应 R9），过孔/EPAD/大电流口用**全连接**；分地系统严禁用同名 `GND` 一键铺满短接 `AGND`（呼应 P2）。
+1. **P1 | No copper beneath inductors (Bottom Cutout / Keepout)**
+   - **Default Rule**: Do not pour copper or route sensitive signal traces directly beneath power inductors or switching converter inductors. Add an explicit copper keepout/cutout covering at least the top surface and adjacent inner layers directly under the inductor (apply stricter clearance for unshielded/semi-shielded inductors).
+   - **Why**: Alternating magnetic flux induces eddy currents in copper beneath the inductor, reducing effective inductance, increasing core/copper loss and heating, lowering converter efficiency, and coupling switching noise into underlying signals or planes.
+   - **Exception Boundary**: Only retain a solid inner ground plane beneath a fully shielded inductor if explicitly mandated by the controller/inductor datasheet, and **always confirm with the user first** before altering the default keepout rule.
+
+2. **P2 | Separate Power Ground, Digital Ground, and Signal Ground with Single-Point Star Return (`0-ohm` Resistor)**
+   - **Default Rule**: Never short **Power Ground (`PGND`)**, **Digital Ground (`DGND`)**, and **Signal/Analog Ground (`AGND` / `SGND`)** together with a single net name across the whole board - especially in Bluetooth audio, power amplifiers, microphone front-ends, and precision analog circuits - or high-current switching noise will contaminate analog return paths and cause audible noise or EMC failures.
+   - **EDA Implementation**:
+     - Assign **distinct net names** (such as `AGND`) in both schematic and PCB so top/bottom copper pours cannot automatically merge them (note that connecting two distinct net names directly in layout also triggers EDA net/DRC errors).
+     - Route sensitive analog grounds with dedicated traces (e.g., `>= 0.3 mm` `AGND` trace for audio stages) linking local analog/controller/amp signal grounds, then tie them to the **main power supply input ground** (negative terminal of main bulk capacitor) through a **`0-ohm` (`0R`) resistor** (or ferrite bead / net-tie bridge) for the cleanest **single-point star ground return**.
+   - **Synergy with No Plane Splits**: Keep each module's routing strictly over its own ground plane projection; **cross-domain signals must cross directly over the single-point bridge**. If a unified solid ground plane is preferable for high-speed multi-layer designs, explain the trade-off and obtain user confirmation first.
+
+3. **P3 | Never route critical signals across reference-plane splits**
+   - Clocks, high-speed buses, and differential pairs must never cross gaps between split ground or power planes. If physical layout forces an unavoidable crossing, place a **stitching capacitor** immediately adjacent to the split crossing to provide a low-impedance HF return path.
+
+4. **P4 | Disciplined Copper Pouring (2/4-Layer Strategy, 4 Keepouts & Dead-Copper Removal)**
+   - **Empty areas around ICs (Layer-dependent strategy)**:
+     - **4-layer and higher boards**: Layer 2 already provides an unbroken GND reference plane, so **do not force fragmented copper pours into tight gaps between outer-layer IC pins and traces** (which adds parasitic capacitance, perturbs impedance, and increases solder-bridging risk). Pour outer copper only for **IC thermal EPADs**, explicit RF guard shielding, or large open zones needed to **balance top/bottom copper density against warpage** (with stitching vias).
+     - **2-layer boards**: Lacking an internal ground plane, pour generous GND copper on both top and bottom layers to shorten return loops and aid cooling, while **keeping pours out of fine-pitch IC pin gaps (QFN/LQFP/Type-C)** and connecting top/bottom pours with **dense stitching vias**.
+   - **Eliminate two types of "bad copper"**: Always enable **Remove Dead Copper** to strip electrically floating copper islands (which act as EMI antennas and peel during etching). Also remove **long narrow "copper peninsulas"** (grounded at one end, dangling near IC pins or traces at the tip) - either stitch the tip to ground with a via or block it with a keepout. Avoid acute `< 90-degree` sharp corners on pour outlines.
+   - **Four mandatory keepout zones**: (1) **All layers cleared under/around RF antennas** (Wi-Fi/BLE/NFC/cellular); (2) **Beneath power/switching inductors** (see P1); (3) **Outer-layer area directly under crystals and load caps** (keep clear or use an isolated guard ring stitched with multiple vias; never route other traces through it); (4) **High-voltage isolation bands and fine-pitch IC pin gaps**.
+   - **Pad connection & split-ground safety**: Use **Thermal Relief** spokes on standard SMD/through-hole ground pads to prevent cold joints and tombstoning (see R9); use **Direct/Solid Connect** on vias, EPADs, and high-current terminals. Never flood-fill a single `GND` net over separated `AGND`/`PGND` domains (see P2).
 
 ---
 
-## 四、PCB 常规走线十大铁律（Routing）
+## 4. General PCB Routing Rules (R1-R10)
 
-| # | 铁律 | 典型错误（避坑） | 正确做法 | 核心原因 | 工程边界与例外 |
+| # | Rule | Common Mistake (Avoid) | Best Practice | Underlying Reason | Engineering Boundary & Exceptions |
 |---|---|---|---|---|---|
-| R1 | **禁止直角走线** | 走线出现 90° 尖锐直角拐角（如 `KEYB-PB3` 拐角） | 采用 **45° 钝角倒角**（高速/射频可用圆弧走线） | 避免蚀刻过蚀、尖端电场集中（EMI）及高频拐角线宽突变引起的阻抗不连续/反射 | 低频/非关键信号影响较小，但仍应养成默认 45° 走线习惯 |
-| R2 | **杜绝多余弯绕** | 非等长普通路径中出现无意义折弯/台阶（如 `KEYA-PB4` 中途拐折） | 路径简洁、顺直直达，减少不必要拐点 | 缩短线长，减少寄生参数与串扰，释放布线通道 | 高速总线/差分对的刻意蛇形等长绕线除外（见 H2） |
-| R3 | **走线尽量横平竖直，过孔处允许上下 90°** | 走线随意斜穿相邻焊盘间隙（如 `PWM` 过孔斜向穿过邻近引脚） | 主干对齐网格横平竖直，**同层拐弯用 45°**；**过孔换层处允许上下呈 90° 引出**（允许而非强制） | 提升布线规整度与空间利用率，防止斜线侵占相邻焊盘/安全间距 | 过孔 90° 为**允许项而非强制项**；密集扇出按净空最优选择 |
-| R4 | **严禁残留多余导线** | 焊盘旁存在未删净的死分支（Stub）或多余局部小环路（如 `3V3` 冗余支路） | 保持单一清晰连通路径，删除所有无效线头与局部闭合小环 | 避免 Stub 天线效应/信号反射及无意义环路面积，防止后续改板误连 | 刻意设计的测试点引出或完整大面积铺铜回路除外 |
-| R5 | **有空间时拉开线距** | 周围空旷却让导线或铜皮紧贴相邻走线（如 `3V3` 粗线与邻线缝隙过窄） | 空间允许时主动拉大线距，优先满足 **3W 原则**（中心距 ≥ 3×线宽，边到边 ≥ 2×线宽） | 远离板厂极限工艺，降低串扰（Crosstalk）、提高耐压、减少阻焊桥脱落连锡风险 | 仅在 BGA/细间距 IC 出线等高密区局部收窄至板厂安全能力内 |
-| R6 | **过孔不建议打在焊盘上，也不要靠焊盘太近（防漏锡与连锡）** | 直接在贴片焊盘内部打过孔（如 `R9` 盘中孔 Via-in-Pad），或过孔紧贴焊盘边缘导致阻焊桥过窄/消失 | 从焊盘引出短线扇出（Fanout）后在外侧打过孔，**过孔焊环边与焊盘边保持 ≥ 0.20 mm（8 mil，推荐 ≥ 0.25–0.30 mm）安全距离**以保留完整阻焊桥 | 盘中孔普通工艺回流焊易漏锡/虚焊/立碑且正规塞孔（POFV）2/4 层板通常产生额外费用；过孔靠焊盘太近易导致阻焊桥脱落或爬锡引起焊盘与过孔连锡短路 | 芯片底部散热焊盘（EPAD）阵列过孔、或明确采用 POFV 工艺（如部分板厂 6 层及以上免费盘中孔）的细间距 BGA 除外 |
-| R7 | **电源走线保持一致宽度** | 粗电源线中途或靠近焊盘处突然缩细形成瓶颈（如 `+5V` 靠近 `SW5` 变细） | 电源主干全程保持均匀充足线宽（参见第六节 `VBUS`/`VBAT` 线宽与过孔载流基准），避免局部缩颈 | 载流能力遵循“木桶效应”，最细处决定压降（IR Drop）、发热与烧毁风险 | 接入细小 IC 引脚时：粗线尽量延伸至引脚近端，仅在最后极短距离内渐缩/加泪滴，或改用铺铜 + 合理热焊盘 |
-| R8 | **走线不要太靠近板框** | 走线紧贴板边外形线（如顶部 `BLK-PB8` 紧挨板框） | 将外围走线整体内缩，保持足够板边安全距离 | 规避铣边/V-Cut 机械公差切伤铜箔露铜短路，降低边缘 ESD 与装配应力损伤 | 特殊天线净空区、板边金手指/邮票孔/接地屏蔽环按专用封装规范处理 |
-| R9 | **元器件前后走线宽度尽量一致或相近（热均衡防立碑）** | 贴片小元件一端全连接粗电源线/大铜皮、另一端拉细线；或串联电源元件前后线宽悬殊 | 串联电源主干器件（保险丝/磁珠/电感/采样电阻）前后**等宽对称引出**；一端接粗电源/大铜皮的小贴片件采用**十字花热焊盘**或先引出与另一端宽度相近的短颈后再汇入铺铜 | 防止回流焊两端受热熔锡不均导致**立碑（Tombstoning）**、偏移或虚焊（手焊亦难化锡），消除串联载流木桶效应 | DC-DC/LDO 电压变换芯片前后因电流变化可按各自电流设宽；主干分出的小电流支路，具体到支路阻容两端仍需保持出线宽度相近 |
-| R10 | **芯片相邻同网络引脚须先引出再相连（严禁焊盘直连）** | IC 相邻的同网络引脚（如相邻电源/GND/并联引脚）直接在焊盘与焊盘之间拉线短接 | 先将每个引脚各自从焊盘末端独立引出一段走线、留出引脚间完整阻焊桥，**离开焊盘区后再在外部汇合连接** | 焊盘间直接连接会破坏阻焊桥（绿油桥），回流焊/手焊极易发生**连锡拉尖（Solder Bridging）**，且易致 AOI 误报或难区分正常连锡与故障短路 | 大功率 MOSFET 多脚并联等芯片手册明确要求整片铺铜合并引脚时，按 Datasheet 执行并配合钢网分格开窗（调整默认规范须先向用户确认） |
+| R1 | **No 90-degree trace corners** | Sharp 90-degree right-angle bends (e.g., `KEYB-PB3` corner). | Use **45-degree chamfered corners** (or curved arcs for RF/high-speed). | Avoids acid-trap over-etching, sharp-corner E-field concentration (EMI), and HF impedance discontinuities. | Low-speed signals tolerate it electrically, but 45-degree routing should remain the default habit. |
+| R2 | **Eliminate unnecessary jogs & detours** | Meaningless kinks or zigzags in straight/diagonal runs (e.g., `KEYA-PB4` mid-trace jog). | Keep paths direct and clean with minimal bends. | Shortens trace length, lowers parasitics/crosstalk, and frees routing channels. | Intentional serpentine meanders for high-speed length matching are exempt (see H2). |
+| R3 | **Keep traces orthogonal; 90-degree vertical/horizontal exits allowed at vias** | Diagonal traces slicing between adjacent IC pads (e.g., `PWM` via exiting diagonally). | Align trunks horizontally/vertically, use **45-degree turns within a layer**; **90-degree entry/exit is permitted at via transitions** (allowed, not mandatory). | Improves neatness and channel density without crowding neighboring pad clearances. | 90-degree exits at vias are **permitted, not forced**; choose best clearance in dense fanouts. |
+| R4 | **No redundant traces or dead stubs** | Leftover dangling stubs or small redundant loops beside pads (e.g., extra `3V3` loop). | Keep a single clean net path; delete all dead branches and local loops. | Prevents stub antenna/reflection effects, avoids excess loop area, and prevents future edit mistakes. | Intentional test-point stubs or solid area copper pours are exempt. |
+| R5 | **Increase trace spacing when space permits** | Packing traces/copper tightly even when surrounding board area is empty. | Spread traces out using available space; target the **3W rule** (center-to-center `>= 3x` width; edge-to-edge `>= 2x` width). | Keeps away from fab tolerances, cuts crosstalk, improves voltage withstand, and preserves solder mask dams. | Narrow locally to fab limits only when breaking out of BGA or fine-pitch IC pins. |
+| R6 | **Avoid via-in-pad and keep vias away from pads (anti-wicking & anti-bridging)** | Placing vias inside SMD pads (e.g., `R9` pad) or hugging pad edges so tightly that the solder mask dam disappears. | Fan out a short trace from the pad before dropping a via; maintain **`>= 0.20 mm` (8 mil; `>= 0.25-0.30 mm` recommended)** from pad edge to via annular ring edge. | Unfilled via-in-pad wicks solder during reflow causing cold joints/tombstoning (resin-plugged POFV adds cost on 2/4-layer boards); vias too close to pads lose solder mask dams and cause solder bridging. | Thermal via arrays inside IC EPADs or dense BGAs explicitly built with POFV (e.g., 6+ layer free via-in-pad tiers) are exempt. |
+| R7 | **Keep power trace widths consistent** | Thick power trunk suddenly necking down near a pad or connector (e.g., `+5V` narrowing at `SW5`). | Maintain uniform, sufficient width along the entire power path (see Section 6 `VBUS`/`VBAT` & via ampacity baseline); avoid bottlenecks. | Current capacity is dictated by the narrowest choke point (IR drop, heating, trace burnout). | At narrow IC pins: keep the trunk wide right up to the pin, necking down/teardropping only for the shortest final span, or use copper pour + proper thermal relief. |
+| R8 | **Keep traces away from the board outline** | Routing traces flush along the board edge (e.g., top `BLK-PB8` hugging outline). | Pull perimeter traces inward with safe board-edge clearance (`>= 0.30 mm`; `>= 0.50 mm` rec; `>= 0.80-1.00 mm` V-Cut). | Protects copper from router/V-Cut tolerance exposure/shorts, edge ESD, and handling stress. | Dedicated antenna keepouts, edge fingers, castellated holes, or edge guard rings follow their own specs. |
+| R9 | **Match trace widths on both sides of a component (Thermal & width balance)** | Connecting one side of a small SMD part directly to a huge copper pour/wide trace while the other side uses a thin trace, or mismatched series power widths. | Route series power components (fuses, beads, inductors, shunt resistors) with **equal symmetrical widths** on both sides; connect small SMDs on wide rails via **Thermal Relief** or a short neck matching the opposite side's width before entering the pour. | Prevents uneven reflow heating and solder surface-tension imbalance that causes **tombstoning**, skewing, or cold joints; avoids series ampacity bottlenecks. | Either side of a voltage-converting IC (DC-DC/LDO) scales by its respective current; small branch passives still require balanced pad-exit widths. |
+| R10 | **Route adjacent same-net IC pins out separately before joining (No direct pad bridging)** | Directly shorting adjacent same-net IC pins (e.g., adjacent `VCC`/`GND` pins) pad-to-pad inside the footprint. | Route each pin out individually from its pad end first, preserving the solder mask dam between pads, and **merge them outside the pad zone**. | Bridging directly between pads destroys the solder mask dam (green oil bridge), causing **solder bridging/icicles** during reflow/hand soldering and false AOI defects. | High-current MOSFETs whose datasheet explicitly specifies solid copper merging across pins must follow the datasheet with segmented stencil apertures (confirm before overriding). |
 
 ---
 
-## 五、高速信号铁律：差分对交叉与蛇形等长（High-Speed Routing）
+## 5. High-Speed Routing: Differential Crossover & Serpentine Length Matching (H1-H2)
 
-1. **H1｜多层板差分对交叉处理优先级（严禁单端打孔）**
-   遇到芯片引脚与接口（如 Type-C / USB / HDMI）差分对顺序交叉、且芯片硬件不支持引脚极性互换时，严格按以下优先级处理：
-   - **✅ 首选（空间允许）— 同层绕行零过孔 + 就近等长补偿**：两根差分线保持紧耦合、不打过孔，同层平滑绕行至接口另一侧解交叉；对内外圈长度差在**失配处就近**做小幅蛇形等长补偿，同时避免过度破坏差分耦合。
-   - **🟡 备选（空间受限）— 双端对称同时打孔换层 + 紧邻地回流过孔**：两根差分线并排同步打过孔一起换层、到达目标端后再同步换回，并在**每组换层过孔正旁放置地回流过孔（GND Stitching Via）**，确保两端阻抗与参考回流面一致。
-   - **❌ 禁止 — 单端打孔交叉**：仅让其中一根差分线打孔换层跨过另一根，会导致两根线地回流平面不一致、破坏对称性与共模抑制。
-   - *务实边界*：USB 2.0 等中低速差分容忍度较高，但 USB 3.0 / PCIe / HDMI / MIPI 等高速差分必须严格执行上述原则，且不可臆断芯片允许互换 `D+/D-`（须核对 Datasheet）。
+1. **H1 | Multi-Layer Differential Pair Crossover Priority (Never Single-Trace Via Crossover)**
+   When IC and connector (Type-C / USB / HDMI) differential pins are mirrored/crossed and hardware pin-swapping is unsupported:
+   - **Preferred (when space allows) - Same-layer route-around (0 vias) + local length compensation**: Keep both traces tightly coupled on the same layer, smoothly routing around the connector to enter from the opposite orientation; add a small serpentine match **right where the inner/outer length mismatch occurs** without overly breaking differential coupling.
+   - **Fallback (when space is tight) - Symmetric dual-trace via transition + adjacent GND stitching vias**: Transition both traces together through matched vias to another layer, route symmetrically, and return both together, placing **GND stitching/return vias right beside each differential via pair** to keep return paths and impedance balanced.
+   - **Forbidden - Single-trace via crossover**: Dropping only one trace via vias to cross beneath the other creates asymmetrical ground return planes and degrades common-mode rejection.
+   - *Practical boundary*: Low/Full-Speed USB 2.0 is relatively forgiving, whereas USB 3.0, PCIe, HDMI, and MIPI require strict adherence. Never assume MCU/connector `D+/D-` swapping is allowed without verifying the datasheet.
 
-2. **H2｜蛇形等长走线判据（高速必等长，低速莫乱绕）**
-   - **核心原理**：“绕远路是为了同时到达”。多 GHz 高速信号在 FR4 板材中每纳秒传播约 15–20 cm、采样窗口极窄，几毫米长度差即可导致时钟采样错拍（如并行数据 `1011` 错读为 `1000`）。
-   - **必须做等长匹配的场景**：**DDR 内存并行数据/地址线**、**显卡显存通道**、**HDMI 多通道视频线**、**USB 3.0 / Type-C / PCIe / MIPI** 高速差分对（兼顾差分对内等长与总线组内等长；极高速场景还需在 EDA 规则中计入 **IC 封装内部走线长度/延迟**）。
-   - **禁止盲目绕线的场景**：**按键、LED、普通音频、UART、低速 I2C/SPI** 等慢速信号采样窗口极宽（差几厘米亦不影响采样），无需也不应绕蛇形线，防止引入额外寄生参数与串扰（呼应 R2）。
-   - **绕线工艺与维修提醒**：蛇形弯幅度与间距切忌过密（建议弯折边间距 ≥ 3W 防止自耦合导致阻抗骤降），在产生长度差的位置就近补偿；高速等长/阻抗线**严禁随意用飞线维修**。
-
----
-
-## 六、常用 DRC 与布局间距基准参数（常规 2/4 层消费级打样参考）
-
-在为新手或通用板卡（如嘉立创 1oz 常规工艺）配置基础规则或审图时，优先沿用以下保守安全默认值（变动前须先向用户确认）：
-
-- **常规信号线宽**：`0.20–0.25 mm`（8–10 mil）；独立模拟/音频信号地线参考 `≥ 0.30 mm`
-- **电源主干线宽（1 oz 外层，温升 ≈ 10°C；内层取约 2 倍；空间充足优先铺铜）**：
-  - `≤ 0.5 A`：`0.5 mm`（20 mil，电源主干不建议低于 `0.4 mm`）
-  - `1 A`（普通 USB 5V/1A、TP4056 充电）：`0.8–1.0 mm`（32–40 mil）
-  - `2 A`（USB 5V/2A、常见锂电/功放）：`1.2–1.5 mm`（48–60 mil）
-  - `3 A`（Type-C 3A、快充、大电流 `VBAT`）：`2.0–2.5 mm`（80–100 mil）或区域铺铜
-  - `≥ 5 A`（Type-C PD 5A、电机/大功放）：`≥ 3.5–4.0 mm`（140–160 mil），优先大面积铺铜 + 多层并联 / 2 oz 铜厚 / 开窗加锡
-  - **`VBUS`/`VBAT` 专项**：`VBUS` 多脚（如 Type-C 两侧引脚）全部并联引出后迅速加粗并就近接 TVS/保险丝/充电 IC，**严禁裸电池直连 `VBUS`**；`VBAT` 按充电与峰值放电电流较大值取宽，尽量短粗降低压降（IR Drop）。
-- **线间安全间距**：基础 DRC ≥ `0.15–0.20 mm`（6–8 mil）；有空间时尽量 ≥ `2×线宽`（3W 原则，蛇形线弯折间距亦遵循 ≥ 3W）
-- **铺铜安全间距与内缩**：铺铜到非同网走线/焊盘建议 ≥ `0.25–0.30 mm`（10–12 mil）；铺铜距板框内缩 ≥ `0.30–0.50 mm`（V-Cut 边 ≥ `0.80–1.00 mm`）；开启移除死铜、均匀补打缝合地过孔，并尽量保持正反面残铜率均衡防板翘
-- **走线距板框距离**：普通铣边 ≥ `0.30 mm`（推荐 `0.50 mm` / 20 mil）；V-Cut 拼板边 ≥ `0.80–1.00 mm`
-- **过孔与扇出**：焊盘边到过孔焊环边 ≥ `0.20 mm`（8 mil，推荐 ≥ `0.25–0.30 mm`），保证完整阻焊桥防止漏锡与连锡；IC 相邻同网引脚间保留完整阻焊桥，引出后再汇合；1 个常规过孔（内径 `0.3 mm`/外径 `0.6 mm`）安全载流约 `0.5–0.8 A`，`2 A` 电源换层至少并联 **3–4 个过孔**，`3 A` 至少 **4–6 个**；差分双端换层旁必配地回流过孔；避免在参考地平面打一长排密集过孔形成“邮票孔割槽”
-- **功能模块与隔离间距**：功能模块间距 ≥ `20 mil`（0.5 mm）；强弱电/高低压压差 ≥ 10V 时 ≥ `20 mil`（市电/高压按安规加严）
-- **热隔离与调试空间**：温敏器件距发热元件 ≥ `5 mm`；可调/待测元件周边预留操作空间 ≥ `5 mm`
-- **特殊禁区与汇接点**：功率电感正下方设置禁铺铜区（Keepout）；PGND / DGND / AGND 须通过独立网络并在总电源地单点（如 `0Ω` 电阻）汇接
-- **默认阻容封装**：空间充足时优先选用 `0805` 及以上封装（如 `0805`/`1206`），整板尽量统一同一尺寸（确需因空间受限改用 `0603`/`0402` 等更小封装时须先说明并确认）
+2. **H2 | Serpentine Length Matching Criteria (Match High-Speed, Don't Meander Slow Signals)**
+   - **Core principle**: "Taking a longer detour so signals arrive simultaneously." Multi-GHz signals travel ~15-20 cm/ns in FR4 with razor-thin sampling windows where a few millimeters of skew corrupts parallel data (e.g., `1011` sampled as `1000`).
+   - **Mandatory length matching**: **DDR memory data/address lines**, **GPU VRAM buses**, **HDMI multi-lane video**, and **USB 3.0 / Type-C / PCIe / MIPI** high-speed pairs (both intra-pair and inter-lane skew; ultra-high-speed designs must also include **IC package pin-delay** in EDA rules).
+   - **Never blindly meander slow signals**: **Buttons, LEDs, standard audio, UART, and low-speed I2C/SPI** have wide sampling windows (centimeters of skew are harmless) and must not be serpentined unnecessarily (avoids excess parasitics and crosstalk; aligns with R2).
+   - **Meander geometry & rework**: Keep serpentine bend spacing **`>= 3W`** to prevent self-coupling impedance drops; compensate close to the skew source. **Never repair high-speed length-matched/controlled-impedance traces with arbitrary bodge wires.**
 
 ---
 
-## 七、执行工作流
+## 6. Default DRC & Spacing Baseline (Standard 2/4-Layer 1 oz Consumer PCB)
 
-### 场景 A：审查原理图 / PCB（用户提供截图、`.kicad_sch` / `.kicad_pcb` 或设计描述）
-1. **明确板卡类型与既有规则**：先判断属于「入门/低速板（<50 MHz）」「混合信号/音频功放板」还是「高速/大电流/量产板」，严格遵守默认规则不擅改红线。
-2. **五阶段全量核查**：
-   - **原理图（S1–S6）**：是否以核心 IC 为中心布局、按功能分组（含分区框/标题）、遵循左到右与上到下信号/电源流向、按连接关系就近摆放外围元件、优先导线直连且克制使用网络标签（无滥用标签防拼写漏连）。
-   - **布局与封装（L1–L8）**：信号流向、去耦电容就近、维修空间、模块分区、阻容/极性同向、EMI/热/高低压隔离、重心均衡、空间充足是否优先 `0805` 及以上封装且尽量统一封装尺寸。
-   - **电源/铺铜/磁屏蔽/分地（P1–P4）**：电感下方是否挖空禁铜、PGND/DGND/信号地是否独立网络分开并经 `0Ω`/单点回流总电源地、关键信号是否跨分割、2/4 层芯片周围铺铜策略是否合理、死铜与细长铜半岛是否清除、天线/晶振/电感禁铺区与铺铜间距/缝合过孔是否规范。
-   - **常规走线（R1–R10）**：拐角、多余弯绕、横平竖直与过孔引出、冗余导线、安全线距、盘中孔及过孔与焊盘安全间距（防连锡）、芯片相邻同网引脚引出后再连（防连锡）、电源等宽与线宽/换层过孔载流达标、板边距、元器件前后线宽与热均衡（防立碑）。
-   - **高速信号（H1–H2）**：差分对是否存在单端打孔交叉、双端换层是否配地回流过孔、高速总线/差分是否合理就近等长、低速信号是否误绕多余蛇形线。
-3. **分级输出审查报告**：按严重度 `[必改 / 建议改 / 可选优化]` 逐项列出：位置/网络名、违反条款（编号+名称）、风险原因、可执行整改方案。
+Unless the user approves overrides for specific stackups or fab capabilities, adhere to these conservative safety defaults (referencing typical 1 oz external-layer JLCEDA/JLCPCB fab practice):
 
-### 场景 B：指导画板 / 输出 EDA 规则（KiCad / 立创EDA / Altium）
-1. 根据电压、电流、板层数、模拟/音频需求与接口速率给出**布线前 DRC 与分区规划表**（**默认沿用既有/默认规则；若需改动须先征得用户确认**）。
-2. 按「先按 S1–S6 规范完成原理图绘制与分地网络隔离 → 功能分区与信号流向布局 → 热/高压/电感禁铜与独立地网络（`0Ω` 单点回流）规划 → 电源主干与去耦 → 差分对与高速等长完整参考面走线 → 常规走线与 3W 间距优化 → 清理 Stub 与板边距终检」顺序输出分步指导。
-3. 交付前附带五阶段自检清单（原理图 6 项 + 布局与封装 8 项 + 电源/铺铜/分地 4 项 + 走线 10 项 + 高速差分/等长 2 项，共 30 项），确保无遗漏。
+- **General signal trace width**: `0.20-0.25 mm` (8-10 mil); dedicated analog/audio signal ground traces `>= 0.30 mm`.
+- **Power trunk trace width (`1 oz` outer layer, ~10 deg C temp rise; double width `~2x` for inner layers; prefer copper pours when space permits)**:
+  - `<= 0.5 A`: `0.5 mm` (20 mil; never below `0.4 mm` for power trunks)
+  - `1 A` (standard USB 5V/1A, TP4056 charger): `0.8-1.0 mm` (32-40 mil)
+  - `2 A` (USB 5V/2A, typical Li-ion / audio amp): `1.2-1.5 mm` (48-60 mil)
+  - `3 A` (Type-C 3A, fast charge, heavy `VBAT`): `2.0-2.5 mm` (80-100 mil) or regional copper pour
+  - `>= 5 A` (Type-C PD 5A, motor / high-power amp): `>= 3.5-4.0 mm` (140-160 mil), prefer wide pours + multi-layer paralleling / `2 oz` copper / solder-mask window tinning
+  - **`VBUS`/`VBAT` specific rules**: Tie all parallel `VBUS` pins (e.g., all 4 pins on 16P/24P Type-C) together and immediately widen into TVS/fuse/charger IC; **never connect a bare battery directly to `VBUS`**. Size `VBAT` for the larger of charge current or peak discharge current, keeping it short and wide to minimize IR drop.
+- **Trace-to-trace clearance**: Baseline DRC `>= 0.15-0.20 mm` (6-8 mil); aim for `>= 2x` trace width where space allows (3W rule; apply `>= 3W` spacing within serpentine meanders).
+- **Copper pour clearance & pullback**: Pour-to-unrelated trace/pad `>= 0.25-0.30 mm` (10-12 mil); pull pours inward `>= 0.30-0.50 mm` from milled board edges (`>= 0.80-1.00 mm` from V-Cut edges); enable Remove Dead Copper, place regular stitching vias, and balance top/bottom copper density to prevent warpage.
+- **Trace-to-board-outline clearance**: Milled edge `>= 0.30 mm` (`0.50 mm` / 20 mil recommended); V-Cut scoring edge `>= 0.80-1.00 mm`.
+- **Vias & fanout ampacity**: Pad edge to via annular ring edge `>= 0.20 mm` (8 mil; `>= 0.25-0.30 mm` recommended) to keep solder mask dams intact and prevent solder bridging/wicking; preserve solder mask dams between adjacent same-net IC pins before joining externally; 1 standard via (`0.3 mm` drill / `0.6 mm` pad) safely carries `~0.5-0.8 A`, so use **`>= 3-4` parallel vias for `2 A`** and **`>= 4-6` for `3 A`** power transitions; place GND return vias beside diff-pair layer transitions; never punch a dense unbroken row of vias that slots a reference ground plane.
+- **Module & isolation spacing**: Inter-module spacing `>= 20 mil` (0.5 mm); HV/LV clearance `>= 20 mil` when voltage differential `>= 10 V` (stricter creepage for mains/HV).
+- **Thermal & debug clearance**: Temp-sensitive parts `>= 5 mm` from heat sources; `>= 5 mm` tool/probe space around trimmers and test points.
+- **Special keepouts & star point**: Copper keepout directly beneath power inductors; separate `PGND` / `DGND` / `AGND` nets joined at a single point (`0-ohm` resistor/bridge) at the main power input ground.
+- **Default passive package**: `0805` or larger (`0805`/`1206`) when space permits, unified across the board (confirm before downsizing to `0603`/`0402`).
+
+---
+
+## 7. Execution Workflows
+
+### Scenario A: Schematic / PCB Review (Screenshots, `.kicad_sch` / `.kicad_pcb`, or Layout Descriptions)
+1. **Identify Board Class & Existing Rules**: Classify as Beginner/Low-Speed (`< 50 MHz`), Mixed-Signal/Audio, or High-Speed/High-Current/Production, strictly respecting the redline against altering existing defaults.
+2. **Run Full 5-Stage Audit**:
+   - **Schematic (S1-S6)**: IC-centric layout, functional grouping with boxes/titles, left-to-right signal & top-to-bottom power flow, connectivity-driven proximity, direct wires, and restrained net-label usage.
+   - **Placement & Packages (L1-L8)**: Signal flow, decoupling proximity, debug space, module zoning, consistent orientation, EMI/thermal/HV isolation, density balance, and `0805+` uniform sizing when space permits.
+   - **Power, Pour, Magnetics & Grounding (P1-P4)**: Inductor bottom keepout, `PGND`/`DGND`/`AGND` net separation + `0-ohm` single-point star return, no split-plane crossings, 2/4-layer IC-surround pour discipline, dead copper & copper peninsula removal, 4 keepout zones, pour clearances, and stitching vias.
+   - **General Routing (R1-R10)**: 45-degree corners, no unnecessary jogs, orthogonal trunks + allowed 90-degree via exits, no dead stubs, 3W spacing, no via-in-pad & safe via-to-pad clearance, consistent power widths & trace/via ampacity, board-edge margins, component width/thermal balance (anti-tombstoning), and external routing before merging adjacent same-net IC pins.
+   - **High-Speed (H1-H2)**: No single-trace via crossovers on diff pairs, GND return vias at dual-via transitions, proper length matching on high-speed buses without meandering slow signals.
+3. **Output Graded Review Report**: List findings grouped by `[Must Fix / Recommended / Optional]`, each specifying: **Location / Net Name**, **Rule Violated (# + Name)**, **Electrical / DFM / Cost Risk**, and **Actionable Fix**.
+
+### Scenario B: Design Guidance & EDA Rule Generation (KiCad / EasyEDA / Altium)
+1. Generate a **Pre-Layout DRC & Zoning Table** tailored to the user's voltages, currents, layer count, analog/audio needs, and interface speeds (**inherit existing/default rules unless user explicitly confirms adjustments**).
+2. Walk through in sequence: Schematic capture per S1-S6 with separated ground nets -> Functional zoning & signal-flow placement -> Thermal/HV/inductor keepouts & `0-ohm` star-ground return plan -> Power trunks & decoupling -> High-speed diff pairs & length matching over unbroken reference planes -> General routing & 3W spacing -> Dead-copper/stub cleanup & edge-margin verification.
+3. Conclude with the complete **5-Stage, 30-Item Checklist** (6 schematic + 8 placement/package + 4 power/pour/grounding + 10 routing + 2 high-speed items) to ensure zero omissions.
