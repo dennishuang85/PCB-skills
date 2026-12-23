@@ -60,6 +60,10 @@ Or copy `SKILL.md` directly into your agent's skills directory (for example, `~/
    - **Serpentine length matching**: Mandatory for DDR/VRAM/HDMI/USB 3.0/Type-C (incl. package delay, `>= 3W` bend spacing, no bodge wires); forbidden on slow signals (buttons/LEDs/audio/UART/low-speed I2C)
 6. **DRC Baselines & 5-Stage Workflow**: `1 oz` outer/inner power trace width & via ampacity tables (`VBUS`/`VBAT`), supporting 30-item design reviews and KiCad / EasyEDA / Altium Designer DRC rule generation.
 
+## Companion Skill
+
+- **Product & Enclosure Mechanical Design (MD / CAD / DFM)**: Need consumer-electronics enclosure modeling, PCB-to-housing stack-up, LiPo bay safety, or injection-molding / 3D-printing DFM reviews? Jump to [dennishuang85/product-design-skills](https://github.com/dennishuang85/product-design-skills) (install with `npx skills add dennishuang85/product-design-skills`).
+
 ## License
 
 MIT
@@ -123,6 +127,10 @@ npx skills add dennishuang85/PCB-skills
    - **多层板差分对交叉三级优先级**：首选同层绕行零过孔 + 就近等长补偿；备选双端对称同时换层 + 紧邻地回流过孔；严禁单端打孔交叉
    - **蛇形等长走线判据**：DDR / 显存 / HDMI / USB 3.0 等高速通道必须就近做等长（极高速须计入封装长度，且禁随意飞线维修）；按键/音频/UART/低速 I2C 等慢信号禁止盲目绕蛇形线
 6. **DRC 基准参数与五阶段审图/画板工作流**：提供 2/4 层消费级打样常用规则（含 `VBUS`/`VBAT` 1 oz 外层/内层电源线宽速查与换层过孔载流规范），支持五阶段共 30 项核查与 KiCad / 立创EDA / Altium Designer 规则输出。
+
+### 配套结构设计 Skill
+
+- **产品结构建模与 DFM 评审**：如需进行电子消费品外壳结构设计（MD）、PCB 外壳堆叠配合、锂电池仓安全及注塑 / 3D 打印 / CNC DFM 评审，欢迎跳转使用配套仓库 [dennishuang85/product-design-skills](https://github.com/dennishuang85/product-design-skills)（支持一键安装：`npx skills add dennishuang85/product-design-skills`）。
 
 ### License
 
